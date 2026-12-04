@@ -6,9 +6,12 @@ Accepted at **AAAI 2027**.
 
 Junyu Lin<sup>1,2</sup>, Kunlei Jing<sup>1,3,4,*</sup>, Hongjie Zhou<sup>1,2</sup>, Xuetao Zhang<sup>1,2</sup>, and Fei Wang<sup>1,2</sup>
 
-<sup>1</sup> State Key Laboratory of Human-Machine Hybrid Augmented Intelligence, Xi’an Jiaotong University, Xi'an 710049, China 
+<sup>1</sup> State Key Laboratory of Human-Machine Hybrid Augmented Intelligence, Xi’an Jiaotong University, Xi'an 710049, China   
+
 <sup>2</sup> Institute of Artificial Intelligence and Robotics, Xi’an Jiaotong University, Xi'an 710049, China  
+
 <sup>3</sup> School of Software Engineering, Xi’an Jiaotong University, Xi'an 710049, China  
+
 <sup>4</sup> Xi'an Jiaotong University Suzhou Academy, Suzhou 215123, China 
 <sup>*</sup> Corresponding author
 
