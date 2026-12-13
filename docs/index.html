@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="NuCASE is an AAAI 2027 method for training-free attribute subspace extension in few-shot class-incremental learning.">
+  <title>NuCASE | AAAI 2027</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="wordmark" href="#top">NuCASE</a>
+      <nav aria-label="Project sections">
+        <a href="#method">Method</a>
+        <a href="#abstract">Abstract</a>
+        <a href="#results">Results</a>
+        <a href="#reproduce">Reproduce</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="project-title">
+      <div class="container hero-inner">
+        <p class="venue">AAAI 2027</p>
+        <h1 id="project-title">
+          <span class="project-name">NuCASE<span class="title-colon">:</span></span>
+          <span class="paper-title">Exploring Nuisance Priors for Training-Free Attribute Subspace Extension in Few-Shot Class-Incremental Learning</span>
+        </h1>
+
+        <ul class="authors" aria-label="Authors">
+          <li><a href="https://openreview.net/profile?id=~Junyu_Lin6">Junyu Lin</a><sup>1,2</sup></li>
+          <li><a href="https://openreview.net/profile?id=~Kunlei_Jing1">Kunlei Jing</a><sup>1,3,4<span aria-label="corresponding author">*</span></sup></li>
+          <li><a href="https://openreview.net/profile?id=~Hongjie_Zhou4">Hongjie Zhou</a><sup>1,2</sup></li>
+          <li><a href="https://openreview.net/profile?id=~Xuetao_Zhang2">Xuetao Zhang</a><sup>1,2</sup></li>
+          <li><a href="https://openreview.net/profile?id=~Fei_Wang11">Fei Wang</a><sup>1,2</sup></li>
+        </ul>
+
+        <div class="affiliation-block">
+          <p class="university">Xi’an Jiaotong University</p>
+          <ol class="affiliations" aria-label="Affiliations">
+            <li><span aria-hidden="true">1</span> State Key Laboratory of Human-Machine Hybrid Augmented Intelligence</li>
+            <li><span aria-hidden="true">2</span> Institute of Artificial Intelligence and Robotics</li>
+            <li><span aria-hidden="true">3</span> School of Software Engineering</li>
+            <li><span aria-hidden="true">4</span> Xi’an Jiaotong University Suzhou Academy</li>
+          </ol>
+          <p class="corresponding">* Corresponding author</p>
+        </div>
+
+        <div class="project-links">
+          <a class="button button-primary" href="https://github.com/junyvlin/NuCASE">Code <span aria-hidden="true">↗</span></a>
+          <a class="button button-secondary" href="https://github.com/junyvlin/NuCASE/blob/main/NuCASE_AAAI2027_supplementary.pdf">Supplementary Material <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </section>
+
+    <div class="container content">
+      <section class="section method" id="method" aria-labelledby="method-title">
+        <h2 id="method-title">Method Overview</h2>
+        <figure class="pipeline">
+          <a class="figure-link" href="assets/nucase-pipeline@2x.webp" aria-label="Open a larger version of the NuCASE pipeline diagram">
+            <img src="assets/nucase-pipeline.webp"
+                 srcset="assets/nucase-pipeline.webp 960w, assets/nucase-pipeline@2x.webp 1920w"
+                 sizes="(max-width: 1140px) calc(100vw - 80px), 1010px"
+                 width="960" height="423" decoding="async"
+                 alt="Two-stage NuCASE pipeline. Base training learns a structured attribute subspace and extracts a nuisance prior from its residuals. Incremental sessions filter prior and nuisance components before constructing novel-class subspaces.">
+          </a>
+          <figcaption>
+            <div class="method-step">
+              <h3><span aria-hidden="true">a</span> Base Attribute Subspace Learning</h3>
+              <p>Visually grounded attribute relations and class supervision organize base features into a discriminative subspace. Its residuals are used to estimate a nuisance prior.</p>
+            </div>
+            <div class="method-step">
+              <h3><span aria-hidden="true">b</span> Nuisance-Constrained Subspace Extension</h3>
+              <p>Each incremental session filters previously accumulated and nuisance components before constructing a novel-specific subspace from the cleaned residuals.</p>
+            </div>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section class="section reading-section" id="abstract" aria-labelledby="abstract-title">
+        <h2 id="abstract-title">Abstract</h2>
+        <div class="abstract-text">
+          <p>Few-shot class-incremental learning (FSCIL) aims to incrementally acquire novel classes from only a few available samples, making models prone to novel-class <em>overfitting</em> and old-class <em>forgetting</em>. Recent methods mitigate this dilemma by avoiding incremental model updates, yet the fixed base space can hardly capture novel discriminative cues and thus degrades novel-class recognition. Accordingly, this paper argues for incrementally extending the representation space with novel subspaces in a training-free manner. However, we find that there exist class-irrelevant nuisance cues which can be absorbed into novel subspaces, causing <em>novel-subspace ambiguity</em> by obscuring novel discriminative evidence and <em>old-novel confusion</em> by spuriously activating novel subspaces for old-class samples.</p>
+          <p>Inspired by this, we propose to explore a nuisance-prior subspace from abundant base features to constrain training-free subspace extension and devise <strong>NuCASE</strong>, a <strong>Nu</strong>isance-<strong>C</strong>onstrained <strong>A</strong>ttribute <strong>S</strong>ubspace <strong>E</strong>xtension framework. It leverages visually grounded attribute relations to identify fine-grained cues to learn a discriminative base attribute subspace, whose residuals expose nuisance cues as a prior to construct a nuisance-prior subspace. During incremental sessions, NuCASE extends the current representation space by isolating a novel-specific attribute subspace under the constraint of the nuisance prior, without requiring any model updates. Extensive experiments on CUB200, CIFAR100, and <em>mini</em>-ImageNet demonstrate its state-of-the-art performance.</p>
+        </div>
+      </section>
+
+      <section class="section results" id="results" aria-labelledby="results-title">
+        <h2 id="results-title">Benchmark Results</h2>
+        <p class="section-note">Average accuracy across all sessions (<i>A</i><sub>Avg</sub>), reported as mean ± standard deviation over five seeds.</p>
+        <div class="results-grid">
+          <article class="result">
+            <h3>CUB200</h3>
+            <p class="accuracy">85.85<span>%</span></p>
+            <p class="benchmark-detail">±0.09 pp · 10-way 5-shot</p>
+          </article>
+          <article class="result">
+            <h3>CIFAR100</h3>
+            <p class="accuracy">90.47<span>%</span></p>
+            <p class="benchmark-detail">±0.06 pp · 5-way 5-shot</p>
+          </article>
+          <article class="result">
+            <h3><i>mini</i>-ImageNet</h3>
+            <p class="accuracy">96.52<span>%</span></p>
+            <p class="benchmark-detail">±0.05 pp · 5-way 5-shot</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section reading-section" id="reproduce" aria-labelledby="reproduce-title">
+        <h2 id="reproduce-title">Reproduce the Results</h2>
+        <div class="reproduce-content">
+          <p>Follow the <a href="https://github.com/junyvlin/NuCASE#setup">repository setup instructions</a> for dependencies and model weights. Use the three benchmarks from <a href="https://github.com/KU-VGI/PriViLege">PriViLege</a> and the 5-shot session lists included in the NuCASE repository.</p>
+          <p>Run the default CIFAR-100 configuration from the repository root.</p>
+          <pre><code>python run_script/run_train.py</code></pre>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>NuCASE · AAAI 2027</p>
+      <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
+    </div>
+  </footer>
+</body>
+</html>
