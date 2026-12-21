@@ -3,8 +3,6 @@ import os
 import os.path as osp
 import torch
 import torch.nn as nn
-import copy
-from copy import deepcopy
 import pandas as pd
 import numpy as np
 import time
@@ -46,14 +44,9 @@ class FSCILTrainer(Trainer):
         self.session_logs = []  # store per-session test logs for final report
 
         # ------------------- Load checkpoint if specified -------------------
-        if self.args.model_dir is not None:
+        if self.args.model_dir is not None and args.start_session == 0:
             print('Loading init parameters from: %s' % self.args.model_dir)
-            self.best_model_dict = torch.load(self.args.model_dir)['params']
-        else:
-            print('random init params')
-            if args.start_session > 0:
-                print('WARNING: Random init weights for new sessions!')
-            self.best_model_dict = deepcopy(self.model.state_dict())
+            self.model.load_state_dict(torch.load(self.args.model_dir)['params'])
 
         print("#" * 50)
         trainable_params = sum(p.numel() for p in self.model.parameters() if p.requires_grad)
@@ -180,21 +173,10 @@ class FSCILTrainer(Trainer):
                     )
 
                     # Periodic testing
-                    if (epoch + 1) % args.test_fq == 0 or epoch >= args.test_start_epoch:
+                    if (epoch + 1 == args.epochs_base or (epoch + 1) % args.test_fq == 0
+                            or epoch >= args.test_start_epoch):
                         build_base_proto(valloader, self.model, self.query_info, args)
                         tsl, tsa, logs = test(self.model, test_set, testloader, epoch, args, session, self.query_info)
-
-                        if (tsa * 100) >= self.trlog['max_acc'][session]:
-                            self.trlog['max_acc'][session] = float('%.3f' % (tsa * 100))
-                            self.trlog['max_acc_epoch'] = epoch
-                            self.trlog['best_logs'] = logs  # store best epoch's detailed logs
-                            save_model_dir = os.path.join(args.save_path, 'session' + str(session) + '_max_acc.pth')
-                            torch.save(dict(params=self.model.state_dict()), save_model_dir)
-                            self.best_model_dict = deepcopy(self.model.state_dict())
-                            print('******** A better model is found! **********')
-                            print('Saving model to :%s' % save_model_dir)
-                        print('best epoch {}, best test acc={:.3f}'.format(self.trlog['max_acc_epoch'],
-                                                                            self.trlog['max_acc'][session]))
                     else:
                         tsl = 0.0
                         tsa = 0.0
@@ -212,20 +194,16 @@ class FSCILTrainer(Trainer):
                                   (time.time() - start_time) * (args.epochs_base - epoch) / 60))
                     scheduler.step()
 
-                result_list.append('Session {}, Test Best Epoch {},\nbest test Acc {:.4f}\n'.format(
-                    session, self.trlog['max_acc_epoch'], self.trlog['max_acc'][session]))
-                if 'best_logs' in self.trlog:
-                    self.session_logs.append(self.trlog['best_logs'])
-                save_model_dir = os.path.join(args.save_path, 'session' + str(session) + '_last_epoch.pth')
-                torch.save(dict(params=self.model.state_dict()), save_model_dir)
+                self.trlog['max_acc'][session] = float('%.3f' % (tsa * 100))
+                self.session_logs.append(logs)
+                result_list.append('Session {}, test Acc {:.3f}\n'.format(session, self.trlog['max_acc'][session]))
+                torch.save(dict(params=self.model.state_dict()), self.base_checkpoint_path)
 
                 # ── Extract S_nuis scaffolding from base class residuals ──
                 if not getattr(args, 'no_expand', False):
                     print("\n" + "=" * 50)
                     print("[*] Extracting nuis subspace S_nuis from base residuals...")
                     print("=" * 50)
-                    self.model.load_state_dict(self.best_model_dict)
-                    build_base_proto(valloader, self.model, self.query_info, args)
                     extract_nuis_subspace(self.model, valloader, self.query_info, args)
                     print("=" * 50 + "\n")
                 else:
@@ -255,13 +233,9 @@ class FSCILTrainer(Trainer):
 
                 self.trlog['max_acc'][session] = float('%.3f' % (tsa * 100))
                 self.session_logs.append(logs)
-                save_model_dir = os.path.join(args.save_path, 'session' + str(session) + '_max_acc.pth')
-                self.best_model_dict = deepcopy(self.model.state_dict())
-                print('Saving model to :%s' % save_model_dir)
                 print('  test acc={:.3f}'.format(self.trlog['max_acc'][session]))
                 result_list.append('Session {}, test Acc {:.3f}\n'.format(session, self.trlog['max_acc'][session]))
 
-        result_list.append('Base Session Best Epoch {}\n'.format(self.trlog['max_acc_epoch']))
         result_list.append(self.trlog['max_acc'])
         save_list_to_txt(os.path.join(args.save_path, 'results.txt'), result_list)
 
@@ -302,7 +276,6 @@ class FSCILTrainer(Trainer):
             print(f"  {'Inc Avg':<9} {inc_avg*100:<10.2f}")
             print(f"  {'Inc HM':<9} {inc_hm*100:<10.2f}")
 
-        print(f"\n  Best base epoch: {self.trlog['max_acc_epoch']}")
         print(f"  Total time: {total_time:.2f} mins")
         print("=" * 75)
         # Machine-parseable summary line for tuning scripts
@@ -350,15 +323,14 @@ class FSCILTrainer(Trainer):
             self.args.save_path = os.path.join('debug', self.args.save_path)
 
         self.args.save_path = os.path.join(f'checkpoint/{self.args.out}', self.args.save_path)
+        base_dir = self.args.save_path.replace(f'{mode}-start_{self.args.start_session}/', f'{mode}-start_0/')
+        self.base_checkpoint_path = os.path.join(base_dir, 'session0_last_epoch.pth')
         ensure_path(self.args.save_path)
         return None
 
     def inc_load_model(self, model):
         """Load base-session checkpoint for incremental start."""
-        if self.args.model_load_path is None:
-            load_model_dir = os.path.join(self.args.save_path, 'session' + str(0) + '_max_acc.pth')
-        else:
-            load_model_dir = self.args.model_load_path
+        load_model_dir = self.args.model_load_path or self.base_checkpoint_path
         saved_state = torch.load(load_model_dir)
         try:
             missing_keys, unexpected_keys = self.model.load_state_dict(

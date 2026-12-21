@@ -4,6 +4,8 @@
 
 Accepted at **AAAI 2027**.
 
+Supplementary material will be uploaded at a later date.
+
 Junyu Lin<sup>1,2</sup>, Kunlei Jing<sup>1,3,4,*</sup>, Hongjie Zhou<sup>1,2</sup>, Xuetao Zhang<sup>1,2</sup>, and Fei Wang<sup>1,2</sup>
 
 <sup>1</sup> State Key Laboratory of Human-Machine Hybrid Augmented Intelligence, Xi’an Jiaotong University, Xi'an 710049, China   

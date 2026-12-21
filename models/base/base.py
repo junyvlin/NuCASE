@@ -25,7 +25,6 @@ class Trainer(object, metaclass=abc.ABCMeta):
         self.trlog['train_acc'] = []
         self.trlog['val_acc'] = []
         self.trlog['test_acc'] = []
-        self.trlog['max_acc_epoch'] = 0
         self.trlog['max_acc'] = [0.0] * args.sessions
 
 
