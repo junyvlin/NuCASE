@@ -14,7 +14,7 @@ Junyu Lin<sup>1,2</sup>, Kunlei Jing<sup>1,3,4,*</sup>, Hongjie Zhou<sup>1,2</su
 <sup>4</sup> Xi'an Jiaotong University Suzhou Academy, Suzhou 215123, China   
 <sup>*</sup> Corresponding author
 
-<img src="assets/nucase-pipeline.webp" width="800" alt="NuCASE pipeline showing structured base attribute subspace learning and nuisance-constrained subspace extension">
+<img src="assets/nucase-pipeline-aaai2027.webp" width="960" alt="NuCASE pipeline showing structured base attribute subspace learning and nuisance-constrained subspace extension">
 
 ## Abstract
 
