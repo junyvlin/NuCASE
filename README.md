@@ -41,7 +41,7 @@ To use another location for the datasets, change `data_dir` in `run_script/run_t
 ### Model weights
 
 - **ViT-B/16:** The model loads `google/vit-base-patch16-224` from Hugging Face by default. For offline use, place the model files in `local_models/vit_localpath_in1k/`.
-- **DINOv2 ViT-S/14:** Clone the [DINOv2 repository](https://github.com/facebookresearch/dinov2) to `local_models/dino/dinov2_repo/` and place the [pretrained weights](https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/dinov2_vits14_pretrain.pth) at `local_models/dino/dinov2_vits14_pretrain.pth`. The default runs reuse the 384-attribute vocabulary and class-attribute arrays in `checkpoint/Vocabulary_Info/`.
+- **DINOv2 ViT-S/14:** The default configuration in `run_script/run_train.py` reuses the 384-attribute vocabulary and class-attribute arrays in `checkpoint/Vocabulary_Info/`, so **you do not need to download DINOv2 weights**. To rebuild the cache, clone the [DINOv2 repository](https://github.com/facebookresearch/dinov2) to `local_models/dino/dinov2_repo/` and place the [pretrained weights](https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/dinov2_vits14_pretrain.pth) at `local_models/dino/dinov2_vits14_pretrain.pth`.
 
 ## Run
 

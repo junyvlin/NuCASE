@@ -15,7 +15,7 @@ class DinoTeacher(nn.Module):
         super().__init__()
         self.args = args
         self.num_clusters = num_clusters
-        self.device = torch.device(device if torch.cuda.is_available() else 'cpu')
+        device = torch.device(device if torch.cuda.is_available() else 'cpu')
         self.extract_layer_offset = extract_layer_offset
 
 
@@ -32,50 +32,45 @@ class DinoTeacher(nn.Module):
             default_repo = './local_models/dino/dinov3_repo'
             default_weight = './local_models/dino/dinov3_vits16_pretrain.pth'
         else:
-
             raise ValueError(f"[-] Unsupported attr_encoder: {self.attr_encoder}")
 
-
-        local_repo_path = local_repo_path or default_repo
-        local_weight_path = local_weight_path or default_weight
-
-        print(f"[*] [Teacher] Loading {self.model_desc} architecture and weights from local files...")
-        
-
-        self.visual_model = torch.hub.load(
-            local_repo_path, 
-            self.model_hub_name, 
-            source='local', 
-            pretrained=False
-        )
-        
-        if not os.path.exists(local_weight_path):
-            raise FileNotFoundError(f"Weight file not found: {local_weight_path}")
-            
-        state_dict = torch.load(local_weight_path, map_location='cpu')
-        self.visual_model.load_state_dict(state_dict)
-        
-
-        for param in self.visual_model.parameters():
-            param.requires_grad = False
-        self.visual_model.eval()
-
+        self.local_repo_path = local_repo_path or default_repo
+        self.local_weight_path = local_weight_path or default_weight
+        self.visual_model = None
 
         if vocabulary_info is not None and "vocabulary" in vocabulary_info:
-            vocab_tensor = torch.tensor(vocabulary_info["vocabulary"]).float()
+            vocab_tensor = torch.tensor(vocabulary_info["vocabulary"], dtype=torch.float32, device=device)
             self.register_buffer('vocab_centers', vocab_tensor)
             print(f"[*] [Teacher] Loaded existing {self.model_desc} visual vocabulary: {self.vocab_centers.shape}")
         else:
-            self.register_buffer('vocab_centers', torch.empty(0))
+            self.register_buffer('vocab_centers', torch.empty(0, device=device))
+
+    @property
+    def device(self):
+        return self.vocab_centers.device
+
+    def _get_visual_model(self):
+        if self.visual_model is None:
+            if not os.path.isfile(self.local_weight_path):
+                raise FileNotFoundError(f"Weight file not found: {self.local_weight_path}")
+
+            print(f"[*] [Teacher] Loading {self.model_desc} architecture and weights from local files...")
+            model = torch.hub.load(
+                self.local_repo_path, self.model_hub_name, source='local', pretrained=False
+            )
+            model.load_state_dict(torch.load(self.local_weight_path, map_location='cpu'))
+            model.requires_grad_(False)
+            self.visual_model = model.to(self.device)
+        return self.visual_model.eval()
 
     def forward(self, x, temp=5.0):
         """Teacher forward pass with CLS-attention weighted aggregation."""
-        self.visual_model.eval()
         if self.vocab_centers.numel() == 0:
             raise RuntimeError("Visual vocabulary is empty. Call build_and_save_vocabulary first.")
 
+        visual_model = self._get_visual_model()
         with torch.no_grad():
-            intermediate_output = self.visual_model.get_intermediate_layers(
+            intermediate_output = visual_model.get_intermediate_layers(
                 x, 
                 n=self.extract_layer_offset, 
                 return_class_token=True
@@ -120,9 +115,9 @@ class DinoTeacher(nn.Module):
         if self.vocab_centers.numel() == 0:
             raise RuntimeError("Vocabulary is empty! Call build_and_save_vocabulary first.")
 
-        self.visual_model.eval()
+        visual_model = self._get_visual_model()
         with torch.no_grad():
-            intermediate_output = self.visual_model.get_intermediate_layers(
+            intermediate_output = visual_model.get_intermediate_layers(
                 x, n=self.extract_layer_offset, return_class_token=False
             )
             F_patch_dino = intermediate_output[0]  # [B, N_dino, D_dino]
@@ -170,9 +165,9 @@ class DinoTeacher(nn.Module):
         if self.vocab_centers.numel() == 0:
             raise RuntimeError("Vocabulary is empty! Call build_and_save_vocabulary first.")
 
-        self.visual_model.eval()
+        visual_model = self._get_visual_model()
         with torch.no_grad():
-            intermediate_output = self.visual_model.get_intermediate_layers(
+            intermediate_output = visual_model.get_intermediate_layers(
                 x, n=self.extract_layer_offset, return_class_token=False
             )
             patch_tokens = intermediate_output[0]  # [B, N_dino, D_dino]
@@ -206,12 +201,12 @@ class DinoTeacher(nn.Module):
         all_tokens = []
         all_labels = []
 
-        self.visual_model.eval()
+        visual_model = self._get_visual_model()
         with torch.no_grad():
             for images, labels in tqdm(dataloader, desc="Extracting Features"):
                 images = images.to(self.device)
                 # Only need feature_layer outputs
-                all_outputs = self.visual_model.get_intermediate_layers(
+                all_outputs = visual_model.get_intermediate_layers(
                     images, n=feature_layer + 1, return_class_token=True, reshape=False)
 
                 # Extract all patch features from the middle layer
@@ -232,11 +227,11 @@ class DinoTeacher(nn.Module):
         all_cls = []
         all_labels = []
 
-        self.visual_model.eval()
+        visual_model = self._get_visual_model()
         with torch.no_grad():
             for images, labels in tqdm(dataloader, desc="Extracting CLS"):
                 images = images.to(self.device)
-                intermediate_output = self.visual_model.get_intermediate_layers(
+                intermediate_output = visual_model.get_intermediate_layers(
                     images, n=self.extract_layer_offset, return_class_token=True
                 )
                 _, cls_token = intermediate_output[0]   # [B, D]
