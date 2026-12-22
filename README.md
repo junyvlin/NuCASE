@@ -4,7 +4,7 @@
 
 Accepted at **AAAI 2027**.
 
-Supplementary material will be uploaded at a later date.
+[**Supplementary Material (PDF)**](https://github.com/junyvlin/NuCASE/releases/download/aaai2027-supplementary/NuCASE_AAAI2027_supplementary.pdf)
 
 Junyu Lin<sup>1,2</sup>, Kunlei Jing<sup>1,3,4,*</sup>, Hongjie Zhou<sup>1,2</sup>, Xuetao Zhang<sup>1,2</sup>, and Fei Wang<sup>1,2</sup>
 
